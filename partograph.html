@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WHO Partograph — ระบบพาร์โตแกรมดิจิทัล</title>
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --primary-light: #DBEAFE;
+      --accent: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --gray-50: #F8FAFC;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-300: #CBD5E1;
+      --gray-400: #94A3B8;
+      --gray-500: #64748B;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08);
+      --cell-w: 56px;
+      --cell-h: 28px;
+      --label-w: 140px;
+      --grid-color: #CBD5E1;
+      --grid-thick: #94A3B8;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+      background: #F1F5F9;
+      color: var(--gray-800);
+      line-height: 1.4;
+    }
+
+    /* ===== TOP BAR ===== */
+    .top-bar {
+      background: #0F172A;
+      color: white;
+      padding: 0 20px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 12px; }
+    .top-bar-back {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: #64748B; cursor: pointer;
+      padding: 6px 10px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,.08);
+      transition: background .12s;
+      text-decoration: none;
+    }
+    .top-bar-back:hover { background: rgba(255,255,255,.06); color: #94A3B8; }
+    .top-bar-divider { width: 1px; height: 20px; background: rgba(255,255,255,.1); }
+    .top-bar h1 { font-size: 14px; font-weight: 700; color: white; }
+    .top-bar .actions { display: flex; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 16px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      border: none; cursor: pointer; transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: #2563EB; color: white; }
+    .btn-ghost-light { background: transparent; color: #94A3B8; border: 1px solid rgba(255,255,255,.12); }
+    .btn-ghost-light:hover { background: rgba(255,255,255,.06); opacity: 1; }
+    .btn-success { background: #059669; color: white; }
+    .btn-danger { background: #DC2626; color: white; }
+    .btn-amber  { background: #D97706; color: white; }
+    .btn-sm { padding: 5px 12px; font-size: 11px; }
+
+    /* ===== ALERT BANNER ===== */
+    .alert-strip {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 20px; font-size: 12px; font-weight: 600;
+      border-bottom: 1px solid;
+    }
+    .alert-strip.warn { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+    .alert-strip.crit { background: #FFF5F5; color: #991B1B; border-color: #FECACA; }
+    .alert-strip svg { flex-shrink: 0; }
+
+    /* ===== PATIENT HEADER ===== */
+    .patient-bar {
+      background: white;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 11px 20px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+    .patient-bar .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #EFF6FF;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #2563EB;
+      flex-shrink: 0; margin-right: 14px;
+    }
+    .patient-bar .field {
+      display: flex; flex-direction: column;
+      padding: 0 16px; border-right: 1px solid #E2E8F0;
+    }
+    .patient-bar .field:last-child { border-right: none; }
+    .patient-bar .field:first-of-type { padding-left: 0; }
+    .patient-bar .field .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: #94A3B8; font-weight: 700; }
+    .patient-bar .field .val { font-size: 13px; font-weight: 700; color: #1E293B; }
+
+    /* ===== PARTOGRAPH CONTAINER ===== */
+    .parto-wrapper {
+      padding: 16px 20px;
+      overflow-x: auto;
+      background: #F8FAFC;
+    }
+    .parto-sheet {
+      background: white;
+      border: 1.5px solid #334155;
+      border-radius: 6px;
+      width: fit-content;
+      min-width: 100%;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    }
+
+    /* ===== GRID TABLE ===== */
+    .parto-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .parto-table td, .parto-table th {
+      border: 1px solid var(--grid-color);
+      padding: 0;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 12px;
+      height: var(--cell-h);
+      min-width: var(--cell-w);
+      position: relative;
+    }
+    .parto-table .row-label {
+      min-width: var(--label-w);
+      width: var(--label-w);
+      text-align: right;
+      padding: 2px 10px;
+      font-weight: 600;
+      font-size: 11px;
+      color: #334155;
+      background: #F8FAFC;
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      border-right: 2px solid #CBD5E1;
+    }
+    .parto-table .section-header {
+      background: #1E293B;
+      color: white;
+      font-weight: 700;
+      font-size: 10px;
+      text-align: left;
+      padding: 5px 12px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+    .parto-table .y-label {
+      min-width: 34px;
+      width: 34px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748B;
+      background: #F8FAFC;
+      padding: 0 4px;
+      text-align: center;
+      position: sticky;
+      left: var(--label-w);
+      z-index: 2;
+      border-right: 1px solid #CBD5E1;
+    }
+
+    /* Time cells */
+    .time-cell {
+      height: 30px;
+      font-weight: 700;
+      font-size: 11px;
+      color: #475569;
+      background: #F8FAFC;
+    }
+
+    /* Data cells - interactive */
+    .data-cell {
+      cursor: pointer;
+      transition: background .1s;
+      position: relative;
+    }
+    .data-cell:hover {
+      background: var(--primary-light) !important;
+    }
+    .data-cell.has-data {
+      background: rgba(37,99,235,.04);
+    }
+
+    /* Plotted points */
+    .plot-x {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--primary);
+      pointer-events: none;
+    }
+    .plot-dot {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .plot-o {
+      position: absolute;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid var(--primary);
+      background: white;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .plot-arrow-up, .plot-arrow-down {
+      position: absolute;
+      left: 50%; transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .plot-arrow-up {
+      top: 2px;
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 8px solid var(--danger);
+    }
+    .plot-arrow-down {
+      bottom: 2px;
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 8px solid var(--primary);
+    }
+    .text-data {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-700);
+    }
+
+    /* Contraction fills */
+    .contraction-cell {
+      position: relative;
+    }
+    .contraction-fill {
+      position: absolute;
+      bottom: 0; left: 2px; right: 2px;
+      border-radius: 2px 2px 0 0;
+    }
+    .contraction-fill.light {
+      background: repeating-linear-gradient(45deg, var(--primary), var(--primary) 2px, transparent 2px, transparent 5px);
+      opacity: .4;
+    }
+    .contraction-fill.medium {
+      background: repeating-linear-gradient(45deg, var(--primary), var(--primary) 2px, transparent 2px, transparent 5px);
+      opacity: .7;
+    }
+    .contraction-fill.strong {
+      background: var(--primary);
+      opacity: .85;
+    }
+
+    /* Alert / Action lines (drawn via SVG overlay) */
+    .chart-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Connection lines between data points */
+    .connect-line {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ===== SECTION DIVIDERS ===== */
+    .thick-top { border-top: 2px solid #334155 !important; }
+    .thick-bottom { border-bottom: 2px solid #334155 !important; }
+
+    /* ===== SIDE PANEL ===== */
+    .page-grid { display: flex; gap: 0; background: #F8FAFC; }
+    .parto-main { flex: 1; overflow-x: auto; }
+    .side-panel {
+      width: 300px;
+      background: white;
+      border-left: 1px solid #E2E8F0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 52px;
+      max-height: calc(100vh - 52px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fixed time fields above tabs */
+    .sp-fixed-fields {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      background: white;
+    }
+    .sp-fixed-fields .sp-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .sp-fixed-fields label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748B;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .sp-fixed-fields input,
+    .sp-fixed-fields select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #F8FAFC;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      appearance: none;
+      color: #1E293B;
+      font-family: inherit;
+      min-height: 38px;
+    }
+    .sp-fixed-fields input:focus,
+    .sp-fixed-fields select:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37,99,235,.1);
+      background: white;
+    }
+
+    /* Tab bar */
+    .sp-tab-bar {
+      display: flex;
+      gap: 3px;
+      padding: 8px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      flex-shrink: 0;
+    }
+    .sp-tab {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748B;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+      font-family: inherit;
+      line-height: 1.2;
+    }
+    .sp-tab:hover {
+      background: #E2E8F0;
+      color: #334155;
+    }
+    .sp-tab.active {
+      background: white;
+      color: #2563EB;
+      box-shadow: 0 1px 4px rgba(0,0,0,.1);
+    }
+    .sp-tab svg { flex-shrink: 0; }
+
+    /* Tab content panels */
+    .sp-tab-content {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .sp-tab-pane {
+      display: none;
+      padding: 14px;
+    }
+    .sp-tab-pane.active {
+      display: block;
+    }
+
+    /* Form fields inside tabs */
+    .sp-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .sp-form .full { grid-column: 1 / -1; }
+    .sp-form label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748B;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .sp-form input,
+    .sp-form select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #F8FAFC;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      appearance: none;
+      color: #1E293B;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .sp-form input:focus,
+    .sp-form select:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37,99,235,.1);
+      background: white;
+    }
+
+    /* Save button area */
+    .sp-save-area {
+      padding: 12px 14px;
+      border-top: 1px solid #E2E8F0;
+      background: white;
+      flex-shrink: 0;
+    }
+    .sp-save-btn {
+      width: 100%;
+      padding: 13px 16px;
+      background: #2563EB;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      transition: background .15s;
+    }
+    .sp-save-btn:hover { background: #1D4ED8; }
+
+    /* Activity log */
+    .sp-log-area {
+      padding: 14px;
+      border-top: 1px solid #E2E8F0;
+    }
+    .sp-log-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Timeline */
+    .timeline { padding: 0; }
+    .tl-item {
+      display: flex; gap: 10px; padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 12px;
+    }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      margin-top: 5px; flex-shrink: 0;
+    }
+    .tl-dot.ok { background: #059669; }
+    .tl-dot.warn { background: #D97706; }
+    .tl-dot.crit { background: #DC2626; }
+    .tl-dot.info { background: #2563EB; }
+    .tl-time { color: #94A3B8; font-weight: 700; font-size: 10px; }
+    .tl-text { color: #475569; font-size: 12px; }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .side-panel { width: 280px; }
+    }
+    @media (max-width: 900px) {
+      .page-grid { flex-direction: column; }
+      .side-panel { width: 100%; position: static; max-height: none; }
+    }
+
+    /* Print */
+    @media print {
+      .top-bar, .side-panel, .alert-strip { display: none; }
+      .parto-wrapper { padding: 0; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="top-bar-left">
+    <a href="index.html" class="top-bar-back">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      แดชบอร์ด
+    </a>
+    <div class="top-bar-divider"></div>
+    <h1>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      พาร์โตแกรม WHO
+    </h1>
+  </div>
+  <div class="actions">
+    <button class="btn btn-ghost-light btn-sm" onclick="window.print()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      พิมพ์
+    </button>
+    <button class="btn btn-amber btn-sm" onclick="addEntry()">+ บันทึกข้อมูล</button>
+    <button class="btn btn-ghost-light btn-sm" onclick="window.location.href='index.html'">สิ้นสุดการคลอด</button>
+  </div>
+</div>
+
+<!-- Alert Strip -->
+<div class="alert-strip warn">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <strong>แจ้งเตือน:</strong> การขยายปากมดลูกเกินเส้น Alert Line — กรุณาเฝ้าระวังเพิ่มเติม (สมหญิง มีสุข)
+</div>
+
+<!-- Patient Header -->
+<div class="patient-bar">
+  <div class="avatar">สม</div>
+  <div class="field"><span class="lbl">ชื่อผู้ป่วย</span><span class="val">สมหญิง มีสุข</span></div>
+  <div class="field"><span class="lbl">HN</span><span class="val">6401234</span></div>
+  <div class="field"><span class="lbl">AN</span><span class="val">670012345</span></div>
+  <div class="field"><span class="lbl">ครรภ์ที่</span><span class="val">G2</span></div>
+  <div class="field"><span class="lbl">คลอดที่</span><span class="val">P1</span></div>
+  <div class="field"><span class="lbl">เลขห้อง</span><span class="val">10735</span></div>
+  <div class="field"><span class="lbl">วันที่รับเข้า</span><span class="val">16/03/2026</span></div>
+  <div class="field"><span class="lbl">เวลารับเข้า</span><span class="val">04:30</span></div>
+  <div class="field"><span class="lbl">ถุงน้ำแตก</span><span class="val">08:30 (ARM)</span></div>
+  <div class="field"><span class="lbl">อายุครรภ์</span><span class="val">39+2 สัปดาห์</span></div>
+</div>
+
+<!-- Main Content -->
+<div class="page-grid">
+  <div class="parto-main">
+    <div class="parto-wrapper">
+      <div class="parto-sheet" id="partograph-sheet">
+        <table class="parto-table" id="parto-table">
+          <tbody id="parto-body">
+            <!-- Generated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side Panel -->
+  <div class="side-panel">
+
+    <!-- Fixed fields: เวลา + ชั่วโมงที่ -->
+    <div class="sp-fixed-fields">
+      <div class="sp-row">
+        <div>
+          <label>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            เวลา
+          </label>
+          <input type="time" id="entry-time" value="11:00">
+        </div>
+        <div>
+          <label>ชั่วโมงที่</label>
+          <select id="entry-hour">
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+            <option value="6" selected>6</option><option value="7">7</option><option value="8">8</option>
+            <option value="9">9</option><option value="10">10</option><option value="11">11</option>
+            <option value="12">12</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="sp-tab-bar">
+      <button class="sp-tab active" onclick="switchTab(0, this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        ทารก
+      </button>
+      <button class="sp-tab" onclick="switchTab(1, this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        การคลอด
+      </button>
+      <button class="sp-tab" onclick="switchTab(2, this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H20a2 2 0 0 1 2 2v3"/><circle cx="18" cy="18" r="3"/><path d="m22 22-1.5-1.5"/></svg>
+        ยา
+      </button>
+      <button class="sp-tab" onclick="switchTab(3, this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        ชีพจร
+      </button>
+      <button class="sp-tab" onclick="switchTab(4, this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        ปัสสาวะ
+      </button>
+    </div>
+
+    <!-- Tab content panels -->
+    <div class="sp-tab-content">
+
+      <!-- Tab 0: ทารก -->
+      <div class="sp-tab-pane active" id="sp-pane-0">
+        <div class="sp-form">
+          <div>
+            <label>FHR (ครั้ง/นาที)</label>
+            <input type="number" id="entry-fhr" value="140" min="80" max="200">
+          </div>
+          <div>
+            <label>น้ำคร่ำ</label>
+            <select id="entry-amnio">
+              <option value="I">I - ยังไม่แตก</option>
+              <option value="C" selected>C - ใส</option>
+              <option value="M">M - ขี้เทา</option>
+              <option value="B">B - มีเลือด</option>
+              <option value="A">A - ไม่มีน้ำ</option>
+            </select>
+          </div>
+          <div>
+            <label>Moulding</label>
+            <select id="entry-moulding">
+              <option value="0" selected>0</option>
+              <option value="+">+</option>
+              <option value="++">++</option>
+              <option value="+++">+++</option>
+            </select>
+          </div>
+          <div>
+            <label>Head Descent</label>
+            <select id="entry-descent">
+              <option value="5">5/5</option>
+              <option value="4">4/5</option>
+              <option value="3">3/5</option>
+              <option value="2" selected>2/5</option>
+              <option value="1">1/5</option>
+              <option value="0">0/5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1: การคลอด -->
+      <div class="sp-tab-pane" id="sp-pane-1">
+        <div class="sp-form">
+          <div class="full">
+            <label>ปากมดลูก (ซม.)</label>
+            <input type="number" id="entry-cervix" value="7" min="0" max="10">
+          </div>
+          <div>
+            <label>Station</label>
+            <select id="entry-station">
+              <option value="-3">-3</option>
+              <option value="-2">-2</option>
+              <option value="-1">-1</option>
+              <option value="0" selected>0</option>
+              <option value="+1">+1</option>
+              <option value="+2">+2</option>
+              <option value="+3">+3</option>
+            </select>
+          </div>
+          <div>
+            <label>การหดรัดตัว (ครั้ง/10 นาที)</label>
+            <select id="entry-ctx-freq">
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>ระยะเวลาหดรัดตัว</label>
+            <select id="entry-ctx-dur">
+              <option value="light">&lt;20 วินาที (จุด)</option>
+              <option value="medium" selected>20-40 วินาที (ลาย)</option>
+              <option value="strong">&gt;40 วินาที (ทึบ)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: ยา/น้ำเกลือ -->
+      <div class="sp-tab-pane" id="sp-pane-2">
+        <div class="sp-form">
+          <div>
+            <label>Oxytocin (U/L)</label>
+            <input type="text" id="entry-oxy-ul" placeholder="เช่น 5">
+          </div>
+          <div>
+            <label>หยด/นาที</label>
+            <input type="text" id="entry-oxy-drops" placeholder="เช่น 15">
+          </div>
+          <div class="full">
+            <label>ยาที่ให้ / น้ำเกลือ</label>
+            <input type="text" id="entry-drugs" placeholder="เช่น Syntocinon 5U in D5W" value="Syntocinon 5U in D5W">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: สัญญาณชีพ -->
+      <div class="sp-tab-pane" id="sp-pane-3">
+        <div class="sp-form">
+          <div>
+            <label>ชีพจร (ครั้ง/นาที)</label>
+            <input type="number" id="entry-pulse" value="82">
+          </div>
+          <div>
+            <label>ความดัน Systolic</label>
+            <input type="number" id="entry-bp-sys" value="120">
+          </div>
+          <div>
+            <label>ความดัน Diastolic</label>
+            <input type="number" id="entry-bp-dia" value="80">
+          </div>
+          <div>
+            <label>อุณหภูมิ (°C)</label>
+            <input type="number" id="entry-temp" step="0.1" value="36.8">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: ปัสสาวะ -->
+      <div class="sp-tab-pane" id="sp-pane-4">
+        <div class="sp-form">
+          <div>
+            <label>โปรตีน</label>
+            <select id="entry-urine-prot">
+              <option selected>Nil</option><option>+</option><option>++</option><option>+++</option>
+            </select>
+          </div>
+          <div>
+            <label>อะซีโตน</label>
+            <select id="entry-urine-acet">
+              <option selected>Nil</option><option>+</option><option>++</option><option>+++</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>ปริมาณปัสสาวะ (mL)</label>
+            <input type="text" id="entry-urine-vol" placeholder="mL">
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /sp-tab-content -->
+
+    <!-- Save button (always visible) -->
+    <div class="sp-save-area">
+      <button class="sp-save-btn" onclick="saveEntry()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        บันทึก
+      </button>
+    </div>
+
+    <!-- Activity log (always visible) -->
+    <div class="sp-log-area">
+      <div class="sp-log-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        ประวัติการบันทึก
+      </div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-dot warn"></div><div><div class="tl-time">11:00 (ชม. 6)</div><div class="tl-text"><strong>แจ้งเตือน:</strong> เกินเส้น Alert Line</div></div></div>
+        <div class="tl-item"><div class="tl-dot info"></div><div><div class="tl-time">10:30 (ชม. 6)</div><div class="tl-text">ปากมดลูก 7 ซม., FHR 140, Descent 2/5</div></div></div>
+        <div class="tl-item"><div class="tl-dot info"></div><div><div class="tl-time">09:30 (ชม. 5)</div><div class="tl-text">ปากมดลูก 6 ซม., FHR 138, Descent 3/5</div></div></div>
+        <div class="tl-item"><div class="tl-dot ok"></div><div><div class="tl-time">08:30 (ชม. 4)</div><div class="tl-text">ปากมดลูก 5 ซม., FHR 142, ARM - น้ำคร่ำใส</div></div></div>
+        <div class="tl-item"><div class="tl-dot ok"></div><div><div class="tl-time">07:30 (ชม. 3)</div><div class="tl-text">ปากมดลูก 5 ซม., FHR 136, ถุงน้ำยังไม่แตก</div></div></div>
+        <div class="tl-item"><div class="tl-dot ok"></div><div><div class="tl-time">06:30 (ชม. 2)</div><div class="tl-text">ปากมดลูก 4.5 ซม., FHR 142</div></div></div>
+        <div class="tl-item"><div class="tl-dot ok"></div><div><div class="tl-time">05:30 (ชม. 1)</div><div class="tl-text">ปากมดลูก 4 ซม., FHR 140</div></div></div>
+        <div class="tl-item"><div class="tl-dot ok"></div><div><div class="tl-time">04:30 (ชม. 0)</div><div class="tl-text">เริ่ม Active Labour ที่ 4 ซม.</div></div></div>
+      </div>
+    </div>
+
+  </div><!-- /side-panel -->
+</div>
+
+<script>
+// Tab switching
+function switchTab(index, el) {
+  document.querySelectorAll('.sp-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sp-tab-pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sp-pane-' + index).classList.add('active');
+}
+
+// ==================== WHO PARTOGRAPH GRID BUILDER ====================
+
+const HOURS = 24;
+const COL_COUNT = HOURS; // 0-23 hours
+
+// Sample data (pre-plotted for demo)
+const sampleData = {
+  fhr:     { 0:140, 1:136, 2:142, 3:138, 4:142, 5:138, 6:140 },
+  amnio:   { 0:'I', 1:'I', 2:'I', 3:'I', 4:'C', 5:'C', 6:'C' },
+  moulding:{ 0:'0', 1:'0', 2:'0', 3:'0', 4:'0', 5:'+', 6:'+' },
+  cervix:  { 0:4, 1:4, 2:4.5, 3:5, 4:5, 5:6, 6:7 },
+  descent: { 0:5, 1:5, 2:4, 3:4, 4:3, 5:3, 6:2 },
+  ctx_freq:{ 0:1, 1:2, 2:2, 3:2, 4:3, 5:3, 6:3 },
+  ctx_dur: { 0:'light', 1:'light', 2:'medium', 3:'medium', 4:'medium', 5:'medium', 6:'strong' },
+  oxy_ul:  {},
+  oxy_drops:{},
+  drugs:   { 4:'Synto 5U' },
+  pulse:   { 0:78, 1:80, 2:78, 3:82, 4:80, 5:84, 6:82 },
+  bp_sys:  { 0:118, 1:120, 2:118, 3:122, 4:120, 5:120, 6:120 },
+  bp_dia:  { 0:78, 1:80, 2:78, 3:80, 4:80, 5:82, 6:80 },
+  temp:    { 0:36.5, 3:36.7, 6:36.8 },
+  urine_prot: { 0:'Nil', 3:'Nil', 6:'Nil' },
+  urine_acet: { 0:'Nil', 3:'Nil', 6:'Nil' },
+  urine_vol:  { 0:'', 3:'200', 6:'150' },
+  hours_time: {}
+};
+// Fill time labels
+for (let h = 0; h < HOURS; h++) {
+  const baseHour = 4; // admission at 04:30
+  const hr = (baseHour + h) % 24;
+  sampleData.hours_time[h] = String(hr).padStart(2,'0') + ':30';
+}
+
+function buildPartograph() {
+  const tbody = document.getElementById('parto-body');
+  let html = '';
+
+  // ===== SECTION 1: FETAL HEART RATE =====
+  html += sectionHeader('Fetal Heart Rate');
+  const fhrLabels = [200,190,180,170,160,150,140,130,120,110,100,90,80];
+  fhrLabels.forEach((val, ri) => {
+    html += '<tr>';
+    if (ri === 0) html += `<td class="row-label" rowspan="${fhrLabels.length}" style="vertical-align:middle;text-align:right;padding-right:8px;"><strong>Fetal<br>heart<br>rate</strong></td>`;
+    html += `<td class="y-label">${val}</td>`;
+    for (let h = 0; h < HOURS; h++) {
+      const fhr = sampleData.fhr[h];
+      let content = '';
+      if (fhr !== undefined) {
+        // Find closest row
+        const closest = fhrLabels.reduce((prev, curr) => Math.abs(curr - fhr) < Math.abs(prev - fhr) ? curr : prev);
+        if (closest === val) {
+          content = '<div class="plot-dot"></div>';
+        }
+      }
+      // Danger zone highlighting
+      let style = '';
+      if (val >= 160 || val <= 110) style = 'background:rgba(239,68,68,.04);';
+      html += `<td class="data-cell" data-section="fhr" data-hour="${h}" data-val="${val}" style="${style}">${content}</td>`;
+    }
+    html += '</tr>';
+  });
+
+  // ===== AMNIOTIC FLUID =====
+  html += '<tr class="thick-top">';
+  html += '<td class="row-label"><strong>Amniotic fluid</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.amnio[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="amnio" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  // ===== MOULDING =====
+  html += '<tr>';
+  html += '<td class="row-label"><strong>Moulding</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.moulding[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="moulding" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  // ===== SECTION 2: CERVICAL DILATATION =====
+  html += sectionHeader('Cervical Dilatation & Descent of Head');
+  const cervixLabels = [10,9,8,7,6,5,4,3,2,1,0];
+  cervixLabels.forEach((val, ri) => {
+    html += '<tr>';
+    if (ri === 0) {
+      html += `<td class="row-label" rowspan="7" style="vertical-align:middle;text-align:right;padding-right:8px;"><strong>Cervix (cm)<br>[plot X]</strong></td>`;
+    }
+    if (ri === 7) {
+      html += `<td class="row-label" rowspan="4" style="vertical-align:middle;text-align:right;padding-right:8px;"><strong>Descent<br>of head<br>[plot O]</strong></td>`;
+    }
+    html += `<td class="y-label">${val}</td>`;
+    for (let h = 0; h < HOURS; h++) {
+      let content = '';
+      let style = '';
+
+      // Plot cervix X
+      const cx = sampleData.cervix[h];
+      if (cx !== undefined && Math.round(cx) === val && val >= 4) {
+        content += '<div class="plot-x">✕</div>';
+      }
+
+      // Plot descent O (descent uses same grid, value 0-5 mapped to rows 0-5)
+      const desc = sampleData.descent[h];
+      if (desc !== undefined && desc === val && val <= 5) {
+        content += '<div class="plot-o"></div>';
+      }
+
+      // Alert line: starts at 4cm at hour 0, 1cm/hr
+      const alertVal = 4 + h;
+      if (alertVal === val && val <= 10 && h <= 6) {
+        style += 'background:rgba(245,158,11,.12);';
+      }
+      // Action line: starts at 4cm at hour 4, 1cm/hr
+      const actionVal = h - 4 + 4;
+      if (h >= 4 && actionVal === val && val <= 10 && h <= 10) {
+        style += 'background:rgba(239,68,68,.12);';
+      }
+
+      html += `<td class="data-cell" data-section="cervix" data-hour="${h}" data-val="${val}" style="${style}">${content}</td>`;
+    }
+    html += '</tr>';
+  });
+
+  // ===== HOURS ROW =====
+  html += '<tr class="thick-top">';
+  html += '<td class="row-label"><strong>Hours</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    html += `<td class="time-cell">${h}</td>`;
+  }
+  html += '</tr>';
+
+  // ===== TIME ROW =====
+  html += '<tr>';
+  html += '<td class="row-label"><strong>Time</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const t = sampleData.hours_time[h] || '';
+    html += `<td class="time-cell" style="font-size:10px;">${t}</td>`;
+  }
+  html += '</tr>';
+
+  // ===== SECTION 3: CONTRACTIONS =====
+  html += sectionHeader('Contractions per 10 minutes');
+  const ctxLabels = [5,4,3,2,1];
+  ctxLabels.forEach((val, ri) => {
+    html += '<tr>';
+    if (ri === 0) html += `<td class="row-label" rowspan="${ctxLabels.length}" style="vertical-align:middle;text-align:right;padding-right:8px;"><strong>Contractions<br>per 10 mins</strong></td>`;
+    html += `<td class="y-label">${val}</td>`;
+    for (let h = 0; h < HOURS; h++) {
+      const freq = sampleData.ctx_freq[h];
+      const dur = sampleData.ctx_dur[h] || 'medium';
+      let content = '';
+      if (freq !== undefined && val <= freq) {
+        const pct = 85;
+        content = `<div class="contraction-fill ${dur}" style="height:${pct}%;"></div>`;
+      }
+      html += `<td class="data-cell contraction-cell" data-section="ctx" data-hour="${h}" data-val="${val}">${content}</td>`;
+    }
+    html += '</tr>';
+  });
+
+  // ===== OXYTOCIN =====
+  html += '<tr class="thick-top">';
+  html += '<td class="row-label"><strong>Oxytocin U/L<br>drops/min</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const ul = sampleData.oxy_ul[h] || '';
+    const dr = sampleData.oxy_drops[h] || '';
+    const v = ul && dr ? `${ul}/${dr}` : (ul || dr);
+    html += `<td class="data-cell${v?' has-data':''}" data-section="oxy" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  // ===== DRUGS =====
+  html += '<tr>';
+  html += '<td class="row-label"><strong>Drugs given<br>and IV fluids</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.drugs[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="drugs" data-hour="${h}" style="height:42px;"><span class="text-data" style="font-size:9px;">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  // ===== SECTION 4: PULSE & BP =====
+  html += sectionHeader('Pulse and Blood Pressure');
+  const bpLabels = [180,170,160,150,140,130,120,110,100,90,80,70,60];
+  bpLabels.forEach((val, ri) => {
+    html += '<tr>';
+    if (ri === 0) {
+      html += `<td class="row-label" rowspan="${bpLabels.length}" style="vertical-align:middle;text-align:right;padding-right:8px;"><strong>Pulse ●<br><br>and<br><br>BP ↕</strong></td>`;
+    }
+    html += `<td class="y-label">${val}</td>`;
+    for (let h = 0; h < HOURS; h++) {
+      let content = '';
+      // Pulse as dot
+      const pulse = sampleData.pulse[h];
+      if (pulse !== undefined) {
+        const closest = bpLabels.reduce((prev, curr) => Math.abs(curr - pulse) < Math.abs(prev - pulse) ? curr : prev);
+        if (closest === val) {
+          content += '<div class="plot-dot" style="background:#10B981;"></div>';
+        }
+      }
+      // BP systolic as arrow up
+      const sys = sampleData.bp_sys[h];
+      if (sys !== undefined) {
+        const closest = bpLabels.reduce((prev, curr) => Math.abs(curr - sys) < Math.abs(prev - sys) ? curr : prev);
+        if (closest === val) {
+          content += '<div class="plot-arrow-up"></div>';
+        }
+      }
+      // BP diastolic as arrow down
+      const dia = sampleData.bp_dia[h];
+      if (dia !== undefined) {
+        const closest = bpLabels.reduce((prev, curr) => Math.abs(curr - dia) < Math.abs(prev - dia) ? curr : prev);
+        if (closest === val) {
+          content += '<div class="plot-arrow-down"></div>';
+        }
+      }
+      html += `<td class="data-cell" data-section="bp" data-hour="${h}" data-val="${val}">${content}</td>`;
+    }
+    html += '</tr>';
+  });
+
+  // ===== TEMP =====
+  html += '<tr class="thick-top">';
+  html += '<td class="row-label"><strong>Temp °C</strong></td>';
+  html += '<td class="y-label"></td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.temp[h];
+    const display = v !== undefined ? v.toFixed(1) : '';
+    html += `<td class="data-cell${display?' has-data':''}" data-section="temp" data-hour="${h}"><span class="text-data">${display}</span></td>`;
+  }
+  html += '</tr>';
+
+  // ===== URINE =====
+  html += '<tr class="thick-top">';
+  html += '<td class="row-label" rowspan="3" style="vertical-align:middle;"><strong>Urine</strong></td>';
+  html += '<td class="y-label" style="font-size:9px;">protein</td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.urine_prot[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="urine_prot" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  html += '<tr>';
+  html += '<td class="y-label" style="font-size:9px;">acetone</td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.urine_acet[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="urine_acet" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  html += '<tr>';
+  html += '<td class="y-label" style="font-size:9px;">volume</td>';
+  for (let h = 0; h < HOURS; h++) {
+    const v = sampleData.urine_vol[h] || '';
+    html += `<td class="data-cell${v?' has-data':''}" data-section="urine_vol" data-hour="${h}"><span class="text-data">${v}</span></td>`;
+  }
+  html += '</tr>';
+
+  tbody.innerHTML = html;
+
+  // Draw Alert & Action diagonal lines via SVG overlay
+  drawDiagonalLines();
+}
+
+function sectionHeader(title) {
+  return `<tr><td class="section-header" colspan="${HOURS + 2}">${title}</td></tr>`;
+}
+
+// ===== DRAW DIAGONAL LINES ON CERVIX CHART =====
+function drawDiagonalLines() {
+  // We'll overlay an SVG on the cervix section
+  // Find position of cervix cells to draw alert/action lines
+  const sheet = document.getElementById('partograph-sheet');
+  const existing = sheet.querySelector('.line-svg');
+  if (existing) existing.remove();
+
+  // Get reference cells for line drawing
+  const cellStart = document.querySelector('[data-section="cervix"][data-hour="0"][data-val="4"]');
+  const cellEnd = document.querySelector('[data-section="cervix"][data-hour="6"][data-val="10"]');
+  const cellAction = document.querySelector('[data-section="cervix"][data-hour="4"][data-val="4"]');
+  const cellActionEnd = document.querySelector('[data-section="cervix"][data-hour="10"][data-val="10"]');
+
+  if (!cellStart || !cellEnd) return;
+
+  const tableRect = sheet.getBoundingClientRect();
+
+  function cellCenter(cell) {
+    const r = cell.getBoundingClientRect();
+    return {
+      x: r.left + r.width/2 - tableRect.left,
+      y: r.top + r.height/2 - tableRect.top
+    };
+  }
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('line-svg');
+  svg.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:3;';
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  // Alert line
+  const a1 = cellCenter(cellStart);
+  const a2 = cellCenter(cellEnd);
+  const alertLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  alertLine.setAttribute('x1', a1.x); alertLine.setAttribute('y1', a1.y);
+  alertLine.setAttribute('x2', a2.x); alertLine.setAttribute('y2', a2.y);
+  alertLine.setAttribute('stroke', '#F59E0B');
+  alertLine.setAttribute('stroke-width', '2.5');
+  alertLine.setAttribute('stroke-dasharray', '');
+  svg.appendChild(alertLine);
+
+  // Alert label
+  const alertText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  const aMid = { x: (a1.x + a2.x)/2 - 20, y: (a1.y + a2.y)/2 + 20 };
+  alertText.setAttribute('x', aMid.x); alertText.setAttribute('y', aMid.y);
+  alertText.setAttribute('fill', '#D97706');
+  alertText.setAttribute('font-size', '13');
+  alertText.setAttribute('font-weight', '700');
+  alertText.setAttribute('transform', `rotate(-32, ${aMid.x}, ${aMid.y})`);
+  alertText.textContent = 'Alert';
+  svg.appendChild(alertText);
+
+  // Action line
+  if (cellAction && cellActionEnd) {
+    const b1 = cellCenter(cellAction);
+    const b2 = cellCenter(cellActionEnd);
+    const actionLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    actionLine.setAttribute('x1', b1.x); actionLine.setAttribute('y1', b1.y);
+    actionLine.setAttribute('x2', b2.x); actionLine.setAttribute('y2', b2.y);
+    actionLine.setAttribute('stroke', '#EF4444');
+    actionLine.setAttribute('stroke-width', '2.5');
+    svg.appendChild(actionLine);
+
+    // Action label
+    const actionText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const bMid = { x: (b1.x + b2.x)/2 - 20, y: (b1.y + b2.y)/2 + 20 };
+    actionText.setAttribute('x', bMid.x); actionText.setAttribute('y', bMid.y);
+    actionText.setAttribute('fill', '#DC2626');
+    actionText.setAttribute('font-size', '13');
+    actionText.setAttribute('font-weight', '700');
+    actionText.setAttribute('transform', `rotate(-32, ${bMid.x}, ${bMid.y})`);
+    actionText.textContent = 'Action';
+    svg.appendChild(actionText);
+  }
+
+  // Cervix data line (connecting X marks)
+  const cxPoints = [];
+  for (let h = 0; h <= 6; h++) {
+    const cx = sampleData.cervix[h];
+    if (cx !== undefined) {
+      const cell = document.querySelector(`[data-section="cervix"][data-hour="${h}"][data-val="${Math.round(cx)}"]`);
+      if (cell) cxPoints.push(cellCenter(cell));
+    }
+  }
+  if (cxPoints.length > 1) {
+    let pathD = `M ${cxPoints[0].x} ${cxPoints[0].y}`;
+    for (let i = 1; i < cxPoints.length; i++) {
+      pathD += ` L ${cxPoints[i].x} ${cxPoints[i].y}`;
+    }
+    const cxPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    cxPath.setAttribute('d', pathD);
+    cxPath.setAttribute('stroke', '#2563EB');
+    cxPath.setAttribute('stroke-width', '2');
+    cxPath.setAttribute('fill', 'none');
+    svg.appendChild(cxPath);
+  }
+
+  // Descent line (connecting O marks)
+  const descPoints = [];
+  for (let h = 0; h <= 6; h++) {
+    const d = sampleData.descent[h];
+    if (d !== undefined) {
+      const cell = document.querySelector(`[data-section="cervix"][data-hour="${h}"][data-val="${d}"]`);
+      if (cell) descPoints.push(cellCenter(cell));
+    }
+  }
+  if (descPoints.length > 1) {
+    let pathD = `M ${descPoints[0].x} ${descPoints[0].y}`;
+    for (let i = 1; i < descPoints.length; i++) {
+      pathD += ` L ${descPoints[i].x} ${descPoints[i].y}`;
+    }
+    const dPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    dPath.setAttribute('d', pathD);
+    dPath.setAttribute('stroke', '#2563EB');
+    dPath.setAttribute('stroke-width', '2');
+    dPath.setAttribute('stroke-dasharray', '5,3');
+    dPath.setAttribute('fill', 'none');
+    svg.appendChild(dPath);
+  }
+
+  sheet.style.position = 'relative';
+  sheet.appendChild(svg);
+}
+
+// ===== SAVE ENTRY =====
+function saveEntry() {
+  const h = parseInt(document.getElementById('entry-hour').value);
+  sampleData.fhr[h] = parseInt(document.getElementById('entry-fhr').value);
+  sampleData.amnio[h] = document.getElementById('entry-amnio').value;
+  sampleData.moulding[h] = document.getElementById('entry-moulding').value;
+  sampleData.cervix[h] = parseInt(document.getElementById('entry-cervix').value);
+  sampleData.descent[h] = parseInt(document.getElementById('entry-descent').value);
+  sampleData.ctx_freq[h] = parseInt(document.getElementById('entry-ctx-freq').value);
+  sampleData.ctx_dur[h] = document.getElementById('entry-ctx-dur').value;
+  sampleData.pulse[h] = parseInt(document.getElementById('entry-pulse').value);
+  sampleData.bp_sys[h] = parseInt(document.getElementById('entry-bp-sys').value);
+  sampleData.bp_dia[h] = parseInt(document.getElementById('entry-bp-dia').value);
+
+  const temp = parseFloat(document.getElementById('entry-temp').value);
+  if (!isNaN(temp)) sampleData.temp[h] = temp;
+
+  const uProt = document.getElementById('entry-urine-prot').value;
+  if (uProt) sampleData.urine_prot[h] = uProt;
+  const uAcet = document.getElementById('entry-urine-acet').value;
+  if (uAcet) sampleData.urine_acet[h] = uAcet;
+  const uVol = document.getElementById('entry-urine-vol').value;
+  if (uVol) sampleData.urine_vol[h] = uVol;
+
+  const drugs = document.getElementById('entry-drugs').value;
+  if (drugs) sampleData.drugs[h] = drugs;
+
+  const oxyUl = document.getElementById('entry-oxy-ul').value;
+  if (oxyUl) sampleData.oxy_ul[h] = oxyUl;
+  const oxyDrops = document.getElementById('entry-oxy-drops').value;
+  if (oxyDrops) sampleData.oxy_drops[h] = oxyDrops;
+
+  buildPartograph();
+  alert('✅ Entry saved for Hour ' + h);
+}
+
+function addEntry() {
+  // Scroll to side panel
+  document.querySelector('.side-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', buildPartograph);
+window.addEventListener('resize', () => {
+  // Redraw lines on resize
+  const existing = document.querySelector('.line-svg');
+  if (existing) existing.remove();
+  drawDiagonalLines();
+});
+</script>
+</body>
+</html>
